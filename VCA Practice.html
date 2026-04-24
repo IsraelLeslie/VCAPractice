@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VCAPractice</title>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --fader-track: #000;
+            --fader-cap-base: #d1d1d1;
+            --cap-line: #222;
+            --text-color: #ffffff;
+            --accent: #3498db;
+            --tick-color: rgba(255, 255, 255, 0.4);
+            --header-bg: #151515;
+            --touch-height: 44px;
+        }
+
+        * { box-sizing: border-box; touch-action: none; user-select: none; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            font-family: "Segoe UI", Roboto, sans-serif;
+            display: flex; flex-direction: column;
+            height: 100vh; overflow: hidden;
+            color: var(--text-color);
+        }
+
+        header {
+            background: var(--header-bg);
+            padding: 12px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid #333;
+            z-index: 10; gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .app-logo {
+            font-weight: 900; font-size: 1.3rem;
+            letter-spacing: -1px; color: var(--accent);
+            margin-right: 15px;
+        }
+
+        .controls-left, .controls-center, .controls-right { display: flex; align-items: center; gap: 12px; }
+        .config-group { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px;}
+
+        input[type="number"] {
+            background: #000; color: var(--accent);
+            border: 1px solid #444; height: var(--touch-height);
+            font-size: 1.1rem; border-radius: 6px;
+            width: 65px; text-align: center;
+        }
+
+        input[type="color"] {
+            background: none; border: 1px solid #444;
+            padding: 2px; width: 44px; height: var(--touch-height);
+            cursor: pointer; border-radius: 6px;
+        }
+
+        .scene-nav { 
+            font-weight: bold; color: #fff; background: #333; 
+            height: var(--touch-height); line-height: var(--touch-height);
+            padding: 0 15px; border-radius: 6px; 
+            min-width: 100px; text-align: center; font-size: 0.9rem;
+        }
+
+        .btn {
+            background: #222; color: var(--text-color);
+            border: 1px solid #444; height: var(--touch-height);
+            padding: 0 16px; border-radius: 6px; cursor: pointer;
+            font-weight: bold; font-size: 0.75rem; text-transform: uppercase;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .btn:active { background: #444; }
+        .btn-accent { color: var(--accent); border-color: var(--accent); }
+        .btn-danger { color: #ff5e5e; border-color: #c0392b; }
+        .btn-danger:active { background: #c0392b; color: #fff; }
+
+        .checkbox-group { 
+            font-size: 0.75rem; color: #888; display: flex; 
+            align-items: center; gap: 8px; cursor: pointer;
+            height: var(--touch-height);
+        }
+        
+        input[type="checkbox"] {
+            width: 20px; height: 20px; cursor: pointer;
+        }
+
+        .mixer-surface {
+            display: flex; flex: 1; width: 100%;
+            padding: 10px 5px; gap: 4px;
+            justify-content: space-around;
+        }
+
+        .channel { display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 140px; position: relative; }
+
+        .channel-label {
+            font-size: 0.9rem; font-weight: bold; margin-bottom: 10px; padding: 8px 4px;
+            width: 94%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+            text-align: center; color: var(--accent); cursor: text;
+            user-select: text; touch-action: auto; overflow: hidden;
+            white-space: nowrap; text-transform: uppercase; min-height: 38px;
+        }
+
+        .fader-area { flex: 1; width: 100%; display: flex; position: relative; padding-left: 25px; }
+        .scale { position: absolute; left: 0; top: 0; bottom: 0; width: 25px; pointer-events: none; }
+        .scale-mark { position: absolute; width: 100%; border-top: 1px solid var(--tick-color); font-size: 9px; color: var(--tick-color); text-align: right; padding-right: 4px; }
+
+        .fader-container { position: relative; flex: 1; margin: 0 5px; display: flex; justify-content: center; }
+        .fader-track { position: absolute; width: 8px; height: 100%; background: #000; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); }
+
+        .fader-cap {
+            position: absolute; width: 100%; max-width: 70px; height: 85px;
+            background: linear-gradient(to bottom, var(--fader-cap-base) 0%, #a0a0a0 45%, #444 50%, #a0a0a0 55%, var(--fader-cap-base) 100%);
+            border-radius: 4px; box-shadow: 0 8px 16px rgba(0,0,0,0.8);
+            z-index: 5; top: 100%; transform: translateY(-50%); cursor: pointer;
+        }
+
+        .fader-cap::after { content: ''; position: absolute; top: 50%; width: 100%; height: 4px; background: var(--cap-line); transform: translateY(-50%); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="controls-left">
+        <div class="app-logo">VCAPractice</div>
+        <div class="config-group"><label>Faders</label><input type="number" id="countInput" value="12" min="1" max="24"></div>
+        <div class="config-group"><label>Fader</label><input type="color" id="faderColorPicker" value="#d1d1d1"></div>
+        <div class="config-group"><label>Surface</label><input type="color" id="surfaceColorPicker" value="#0a0a0a"></div>
+    </div>
+
+    <div class="controls-center">
+        <button class="btn" onclick="changeScene(-1)" style="min-width: 60px;">&larr;</button>
+        <div class="scene-nav" id="sceneDisplay">SCENE 1</div>
+        <button class="btn" onclick="changeScene(1)" style="min-width: 60px;">&rarr;</button>
+        <label class="checkbox-group"><input type="checkbox" id="storePosCheck" checked> Store Pos</label>
+    </div>
+
+    <div class="controls-right">
+        <button class="btn btn-accent" onclick="exportShowfile()">Export</button>
+        <button class="btn btn-accent" onclick="importShowfile()">Import</button>
+        <button class="btn" id="resetFadersBtn">Reset Faders</button>
+        <button class="btn btn-danger" id="resetSceneBtn">Reset Scene</button>
+        <button class="btn btn-danger" id="factoryResetBtn" style="border-style: dashed;">Wipe All</button>
+    </div>
+    <input type="file" id="importInput" style="display:none" accept=".json">
+</header>
+
+<div class="mixer-surface" id="mixer"></div>
+
+<script>
+    const mixer = document.getElementById('mixer');
+    const countInput = document.getElementById('countInput');
+    const faderColorPicker = document.getElementById('faderColorPicker');
+    const surfaceColorPicker = document.getElementById('surfaceColorPicker');
+    const storePosCheck = document.getElementById('storePosCheck');
+    const sceneDisplay = document.getElementById('sceneDisplay');
+    const importInput = document.getElementById('importInput');
+
+    const createDefaultScene = () => ({ faderColor: '#d1d1d1', labels: {}, positions: {} });
+
+    let globalState = {
+        currentScene: 1,
+        surfaceColor: '#0a0a0a',
+        faderCount: 12,
+        storePositions: true,
+        scenes: { 1: createDefaultScene() }
+    };
+
+    const dbScale = [["10", 0], ["5", 12], ["0", 25], ["5", 37], ["10", 48], ["20", 62], ["30", 73], ["40", 82], ["50", 88], ["60", 94], ["∞", 100]];
+
+    function loadState() {
+        const saved = localStorage.getItem('vca_scene_engine_v1');
+        if (saved) {
+            globalState = JSON.parse(saved);
+            if (!globalState.faderCount || globalState.faderCount < 1) globalState.faderCount = 12;
+            countInput.value = globalState.faderCount;
+            surfaceColorPicker.value = globalState.surfaceColor;
+            storePosCheck.checked = globalState.storePositions;
+        }
+        syncUI();
+    }
+
+    function saveState() {
+        let val = parseInt(countInput.value);
+        if (isNaN(val) || val < 1) val = 1;
+        globalState.faderCount = val;
+        globalState.surfaceColor = surfaceColorPicker.value;
+        globalState.storePositions = storePosCheck.checked;
+
+        const scene = globalState.scenes[globalState.currentScene];
+        scene.faderColor = faderColorPicker.value;
+
+        document.querySelectorAll('.channel').forEach((ch, i) => {
+            const id = i + 1;
+            scene.labels[id] = ch.querySelector('.channel-label').innerText;
+            if (globalState.storePositions) {
+                scene.positions[id] = ch.querySelector('.fader-cap').style.top;
+            }
+        });
+        localStorage.setItem('vca_scene_engine_v1', JSON.stringify(globalState));
+    }
+
+    function syncUI() {
+        const scene = globalState.scenes[globalState.currentScene] || createDefaultScene();
+        faderColorPicker.value = scene.faderColor;
+        sceneDisplay.innerText = `SCENE ${globalState.currentScene}`;
+        document.documentElement.style.setProperty('--fader-cap-base', scene.faderColor);
+        document.documentElement.style.setProperty('--accent', scene.faderColor);
+        document.documentElement.style.setProperty('--bg-color', globalState.surfaceColor);
+        renderMixer();
+    }
+
+    function renderMixer() {
+        mixer.innerHTML = '';
+        const scene = globalState.scenes[globalState.currentScene];
+        const count = Math.max(1, globalState.faderCount);
+        
+        for (let i = 1; i <= count; i++) {
+            const channel = document.createElement('div');
+            channel.className = 'channel';
+            const labelText = scene.labels[i] || `${i}`;
+            const faderPos = scene.positions[i] || '100%';
+            let scaleHtml = dbScale.map(mark => `<div class="scale-mark" style="top: ${mark[1]}%">${mark[0]}</div>`).join('');
+            channel.innerHTML = `
+                <div class="channel-label" contenteditable="true" spellcheck="false">${labelText}</div>
+                <div class="fader-area">
+                    <div class="scale">${scaleHtml}</div>
+                    <div class="fader-container">
+                        <div class="fader-track"></div>
+                        <div class="fader-cap" style="top: ${faderPos}"></div>
+                    </div>
+                </div>`;
+            mixer.appendChild(channel);
+            setupFader(channel.querySelector('.fader-cap'));
+            const labelEl = channel.querySelector('.channel-label');
+            labelEl.addEventListener('input', saveState);
+            labelEl.addEventListener('touchstart', (e) => e.stopPropagation());
+            labelEl.addEventListener('mousedown', (e) => e.stopPropagation());
+        }
+    }
+
+    function setupFader(cap) {
+        const container = cap.parentElement;
+        let activeTouchId = null;
+        const updatePosition = (clientY) => {
+            const rect = container.getBoundingClientRect();
+            let y = clientY - rect.top;
+            if (y < 0) y = 0; if (y > rect.height) y = rect.height;
+            cap.style.top = `${(y / rect.height) * 100}%`;
+            saveState();
+        };
+        cap.addEventListener('touchstart', (e) => {
+            if (document.activeElement.classList.contains('channel-label')) return;
+            e.preventDefault();
+            activeTouchId = e.changedTouches[0].identifier;
+            updatePosition(e.changedTouches[0].clientY);
+        }, { passive: false });
+        window.addEventListener('touchmove', (e) => {
+            for (let t of e.changedTouches) if (t.identifier === activeTouchId) updatePosition(t.clientY);
+        }, { passive: false });
+        window.addEventListener('touchend', (e) => {
+            for (let t of e.changedTouches) if (t.identifier === activeTouchId) activeTouchId = null;
+        });
+        let isDragging = false;
+        cap.addEventListener('mousedown', (e) => { 
+            if (document.activeElement.classList.contains('channel-label')) return;
+            isDragging = true; updatePosition(e.clientY); 
+        });
+        window.addEventListener('mousemove', (e) => { if (isDragging) updatePosition(e.clientY); });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+    }
+
+    function changeScene(delta) {
+        saveState();
+        globalState.currentScene += delta;
+        if (globalState.currentScene < 1) globalState.currentScene = 1;
+        if (!globalState.scenes[globalState.currentScene]) globalState.scenes[globalState.currentScene] = createDefaultScene();
+        syncUI();
+    }
+
+    function exportShowfile() {
+        saveState();
+        const blob = new Blob([JSON.stringify(globalState, null, 2)], { type: "application/json" });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `VCAPractice_Show.json`;
+        link.click();
+    }
+
+    function importShowfile() { importInput.click(); }
+
+    importInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const importedData = JSON.parse(event.target.result);
+                if (importedData.scenes) {
+                    globalState = importedData;
+                    loadState();
+                }
+            } catch (err) { alert("Invalid File"); }
+        };
+        reader.readAsText(file);
+    });
+
+    document.getElementById('resetFadersBtn').addEventListener('click', () => {
+        document.querySelectorAll('.fader-cap').forEach(c => c.style.top = '100%');
+        saveState();
+    });
+
+    document.getElementById('resetSceneBtn').addEventListener('click', () => {
+        if (confirm(`Reset Scene ${globalState.currentScene}?`)) {
+            globalState.scenes[globalState.currentScene] = createDefaultScene();
+            syncUI();
+            saveState();
+        }
+    });
+
+    document.getElementById('factoryResetBtn').addEventListener('click', () => {
+        if (confirm("WIPE ALL DATA?")) {
+            localStorage.removeItem('vca_scene_engine_v1');
+            location.reload();
+        }
+    });
+
+    countInput.addEventListener('change', () => { saveState(); renderMixer(); });
+    faderColorPicker.addEventListener('input', () => { saveState(); syncUI(); });
+    surfaceColorPicker.addEventListener('input', () => { saveState(); syncUI(); });
+    storePosCheck.addEventListener('change', saveState);
+
+    loadState();
+</script>
+</body>
+</html>
